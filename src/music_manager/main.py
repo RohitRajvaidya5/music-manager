@@ -1,10 +1,10 @@
 import logging
 from pathlib import Path
 
-from music_manager.scanner import scan_directory
 import typer
 
 from music_manager.logging_config import setup_logging
+from music_manager.scanner import scan_directory
 
 app = typer.Typer(
     name="music-manager",
@@ -21,15 +21,22 @@ def version() -> None:
     logger.info("Checking application version.")
     print("Music Metadata Manager v0.1.0")
 
+
 @app.command()
 def scan(directory: str) -> None:
     """Scan a directory for music files."""
-    files = scan_directory(Path(directory))
-    print(f"Found {len(files)} music files in {directory}")
+
+    tracks = scan_directory(Path(directory))
+    print(f"Found {len(tracks)} music files in {directory}")
+
+    for track in tracks:
+        print(f"{track.filename} | {track.extension} | {track.size} bytes")
+
 
 def main() -> None:
     setup_logging()
     app()
+
 
 if __name__ == "__main__":
     main()

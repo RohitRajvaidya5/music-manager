@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from music_manager.models import TrackFile
+
 SUPPORTED_EXTENSIONS = {
     ".mp3",
     ".flac",
@@ -9,7 +11,7 @@ SUPPORTED_EXTENSIONS = {
 }
 
 
-def scan_directory(directory: Path) -> list[Path]:
+def scan_directory(directory: Path) -> list[TrackFile]:
     """Recursively find supported audio files in a directory."""
 
     if not directory.exists():
@@ -18,10 +20,24 @@ def scan_directory(directory: Path) -> list[Path]:
     if not directory.is_dir():
         raise NotADirectoryError(f"Not a directory: {directory}")
 
-    audio_files = [
-        path
-        for path in directory.rglob("*")
-        if path.is_file() and path.suffix.lower() in SUPPORTED_EXTENSIONS
-    ]
+    tracks = []
 
-    return sorted(audio_files)
+    for path in directory.rglob("*"):
+        if not path.is_file():
+            continue
+
+        extension = path.suffix.lower()
+
+        if extension not in SUPPORTED_EXTENSIONS:
+            continue
+
+        track = TrackFile(
+            path=path,
+            filename=path.stem,
+            extension=extension,
+            size=path.stat().st_size,
+        )
+
+        tracks.append(track)
+
+    return sorted(tracks, key=lambda track: track.path.name.lower())
