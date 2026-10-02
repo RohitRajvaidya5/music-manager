@@ -33,7 +33,7 @@ def scan_directory(directory: Path) -> list[TrackFile]:
 
         track = TrackFile(
             path=path,
-            filename=path.stem,
+            filename=path.name,
             extension=extension,
             size=path.stat().st_size,
         )
