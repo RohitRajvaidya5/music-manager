@@ -22,7 +22,6 @@ def version() -> None:
     print("Music Metadata Manager v0.1.0")
 
 
-
 @app.command()
 def scan(directory: Path) -> None:
     """Scan a directory for music files."""
@@ -35,6 +34,7 @@ def scan(directory: Path) -> None:
 
     for extension, count in extension_counts.items():
         print(f"{extension}: {count}")
+
 
 def main() -> None:
     setup_logging()

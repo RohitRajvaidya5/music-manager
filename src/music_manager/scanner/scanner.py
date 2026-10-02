@@ -10,17 +10,17 @@ SUPPORTED_EXTENSIONS = {
     ".wav",
 }
 
+
 def count_extensions(tracks: list[TrackFile]) -> dict[str, int]:
     """Count tracks by file extension."""
 
     extension_counts = {}
 
     for track in tracks:
-        extension_counts[track.extension] = (
-            extension_counts.get(track.extension, 0) + 1
-        )
+        extension_counts[track.extension] = extension_counts.get(track.extension, 0) + 1
 
     return extension_counts
+
 
 def scan_directory(directory: Path) -> list[TrackFile]:
     """Recursively find supported audio files in a directory."""
@@ -54,4 +54,3 @@ def scan_directory(directory: Path) -> list[TrackFile]:
     tracks.sort(key=lambda track: track.path.name.lower())
 
     return tracks
-

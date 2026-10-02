@@ -73,6 +73,7 @@ def test_scan_directory_raises_for_file(tmp_path):
     with pytest.raises(NotADirectoryError):
         scan_directory(file_path)
 
+
 def test_count_extensions(tmp_path):
     music_dir = tmp_path / "Music"
     music_dir.mkdir()
