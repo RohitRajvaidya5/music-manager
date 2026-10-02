@@ -1,11 +1,9 @@
-import pytest
-
-from music_manager.metadata.reader import read_metadata
+from music_manager.metadata.reader import _get_tag
 
 
-def test_read_metadata_not_implemented(tmp_path):
-    audio_file = tmp_path / "song.mp3"
-    audio_file.write_bytes(b"fake audio")
+def test_get_tag_removes_bom():
+    tags = {"TIT2": "\ufeffA Man Without Love"}
 
-    with pytest.raises(NotImplementedError):
-        read_metadata(audio_file)
+    result = _get_tag(tags, "TIT2")
+
+    assert result == "A Man Without Love"
