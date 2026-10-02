@@ -45,3 +45,6 @@ logs/
 
 # Audio backups
 *.bak
+
+
+test_music/

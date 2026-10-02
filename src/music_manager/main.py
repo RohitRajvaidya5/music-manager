@@ -1,5 +1,7 @@
 import logging
+from pathlib import Path
 
+from music_manager.scanner import scan_directory
 import typer
 
 from music_manager.logging_config import setup_logging
@@ -20,14 +22,14 @@ def version() -> None:
     print("Music Metadata Manager v0.1.0")
 
 @app.command()
-def scan() -> None:
+def scan(directory: str) -> None:
     """Scan a directory for music files."""
-    print("Scanner not implemented yet.")
+    files = scan_directory(Path(directory))
+    print(f"Found {len(files)} music files in {directory}")
 
 def main() -> None:
     setup_logging()
     app()
-
 
 if __name__ == "__main__":
     main()
