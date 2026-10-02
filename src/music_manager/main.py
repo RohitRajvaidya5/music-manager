@@ -4,7 +4,7 @@ from pathlib import Path
 import typer
 
 from music_manager.logging_config import setup_logging
-from music_manager.scanner import scan_directory
+from music_manager.scanner import count_extensions, scan_directory
 
 app = typer.Typer(
     name="music-manager",
@@ -22,16 +22,19 @@ def version() -> None:
     print("Music Metadata Manager v0.1.0")
 
 
+
 @app.command()
-def scan(directory: str) -> None:
+def scan(directory: Path) -> None:
     """Scan a directory for music files."""
 
-    tracks = scan_directory(Path(directory))
-    print(f"Found {len(tracks)} music files in {directory}")
+    tracks = scan_directory(directory)
 
-    for track in tracks:
-        print(f"{track.filename} | {track.extension} | {track.size} bytes")
+    extension_counts = count_extensions(tracks)
 
+    print(f"Found {len(tracks)} music files.")
+
+    for extension, count in extension_counts.items():
+        print(f"{extension}: {count}")
 
 def main() -> None:
     setup_logging()
