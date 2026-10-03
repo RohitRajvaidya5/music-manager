@@ -8,18 +8,22 @@ from music_manager.models.metadata import TrackMetadata
 def read_metadata(path: Path) -> TrackMetadata:
     """Read embedded metadata from an MP3 file."""
 
-    audio = File(path)
+    try:
+        audio = File(path)
 
-    if audio is None or audio.tags is None:
+        if audio is None or audio.tags is None:
+            return TrackMetadata()
+
+        if path.suffix.lower() == ".mp3":
+            return _read_id3_metadata(audio.tags)
+
+        if path.suffix.lower() == ".flac":
+            return _read_flac_metadata(audio.tags)
+
         return TrackMetadata()
 
-    if path.suffix.lower() == ".mp3":
-        return _read_id3_metadata(audio.tags)
-
-    if path.suffix.lower() == ".flac":
-        return _read_flac_metadata(audio.tags)
-
-    return TrackMetadata()
+    except Exception:
+        return TrackMetadata()
 
 
 def _read_id3_metadata(tags) -> TrackMetadata:
@@ -62,10 +66,13 @@ def _get_tag(tags, key: str) -> str | None:
 
     value = tags.get(key)
 
-    if value is None:
+    if not value:
         return None
 
-    return str(value).lstrip("\ufeff")
+    if isinstance(value, list):
+        value = value[0]
+
+    return value.lstrip("\ufeff")
 
 
 def _get_year(tags, key: str) -> int | None:
