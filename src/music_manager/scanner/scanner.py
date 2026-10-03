@@ -1,6 +1,26 @@
 from pathlib import Path
 
-from music_manager.models import TrackFile
+from music_manager.metadata.reader import read_metadata
+from music_manager.models.track import Track, TrackFile
+
+
+def build_tracks(tracks: list[TrackFile]) -> list[Track]:
+    """Attach metadata to discovered music files."""
+
+    result = []
+
+    for track_file in tracks:
+        metadata = read_metadata(track_file.path)
+
+        result.append(
+            Track(
+                file=track_file,
+                metadata=metadata,
+            )
+        )
+
+    return result
+
 
 SUPPORTED_EXTENSIONS = {
     ".mp3",

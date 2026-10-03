@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 from mutagen import File
@@ -22,7 +23,8 @@ def read_metadata(path: Path) -> TrackMetadata:
 
         return TrackMetadata()
 
-    except Exception:
+    except Exception as e:
+        logging.error(f"Error reading metadata from {path}: {e}")
         return TrackMetadata()
 
 
@@ -32,8 +34,8 @@ def _read_id3_metadata(tags) -> TrackMetadata:
         artist=_get_tag(tags, "TPE1"),
         album=_get_tag(tags, "TALB"),
         genre=_get_tag(tags, "TCON"),
-        year=_get_year(tags, "DATE"),
-        track_number=_get_track_number(tags, "TRACKNUMBER"),
+        year=_get_year(tags, "TDRC"),
+        track_number=_get_track_number(tags, "TRCK"),
     )
 
 
@@ -62,7 +64,7 @@ def _read_common_metadata(tags) -> TrackMetadata:
 
 
 def _get_tag(tags, key: str) -> str | None:
-    """Return a text value from an ID3 tag."""
+    """Return a text value from a metadata tag."""
 
     value = tags.get(key)
 
@@ -72,7 +74,7 @@ def _get_tag(tags, key: str) -> str | None:
     if isinstance(value, list):
         value = value[0]
 
-    return value.lstrip("\ufeff")
+    return str(value).lstrip("\ufeff")
 
 
 def _get_year(tags, key: str) -> int | None:
