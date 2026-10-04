@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from music_manager.metadata.enricher import enrich_track, merge_metadata
-from music_manager.metadata.provider import EmptyMetadataProvider
+from music_manager.metadata.enricher import enrich_tracks, merge_metadata
+from music_manager.metadata.provider import EmptyMetadataProvider, FakeMetadataProvider
 from music_manager.models.metadata import TrackMetadata
 from music_manager.models.track import Track, TrackFile
 
@@ -26,7 +26,7 @@ def test_enrich_track_preserves_existing_metadata():
 
     provider = EmptyMetadataProvider()
 
-    result = enrich_track(track, provider)
+    result = enrich_tracks(track, provider)
 
     assert result.metadata == metadata
 
@@ -50,7 +50,7 @@ def test_enrich_track_returns_track():
     )
 
     provider = EmptyMetadataProvider()
-    result = enrich_track(track, provider)
+    result = enrich_tracks(track, provider)
 
     assert result == track
 
@@ -139,11 +139,21 @@ def test_enrich_track_handles_missing_metadata():
 
     track = Track(
         file=track_file,
-        metadata=None,
+        metadata=TrackMetadata(
+            title="Local Title",
+            artist=None,
+            album=None,
+        ),
     )
 
-    provider = EmptyMetadataProvider()
+    provider = FakeMetadataProvider()
 
-    result = enrich_track(track, provider)
+    result = enrich_tracks(track, provider)
 
-    assert result == track
+    assert result.metadata is not None
+    assert result.metadata.title == "Local Title"
+    assert result.metadata.artist == "External Artist"
+    assert result.metadata.album == "External Album"
+    assert result.metadata.genre == "Rock"
+    assert result.metadata.year == 2026
+    assert result.metadata.track_number == 5

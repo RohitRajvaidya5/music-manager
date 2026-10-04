@@ -1,4 +1,5 @@
 from music_manager.metadata.provider import MetadataProvider
+from music_manager.metadata.query import build_metadata_query
 from music_manager.models.metadata import TrackMetadata
 from music_manager.models.track import Track
 
@@ -19,7 +20,7 @@ def merge_metadata(
     )
 
 
-def enrich_track(
+def enrich_tracks(
     track: Track,
     provider: MetadataProvider,
 ) -> Track:
@@ -28,7 +29,12 @@ def enrich_track(
     if track.metadata is None:
         return track
 
-    enriched_metadata = provider.lookup(track)
+    query = build_metadata_query(track)
+
+    enriched_metadata = provider.lookup(query)
+
+    if enriched_metadata is None:
+        return track
 
     metadata = merge_metadata(
         track.metadata,
