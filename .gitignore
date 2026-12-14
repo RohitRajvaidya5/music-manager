@@ -18,6 +18,7 @@ env/
 .pytest_cache/
 .coverage
 htmlcov/
+.mypy_cache/
 
 # Ruff
 .ruff_cache/

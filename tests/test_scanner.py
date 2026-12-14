@@ -1,6 +1,6 @@
 import pytest
 
-from music_manager.scanner import scan_directory
+from music_manager.scanner import scan_directory, scan_file, scan_path
 from music_manager.scanner.scanner import count_extensions
 
 
@@ -92,3 +92,68 @@ def test_count_extensions(tmp_path):
         ".flac": 1,
         ".m4a": 1,
     }
+
+
+def test_scan_file_valid(tmp_path):
+    song = tmp_path / "single_song.flac"
+    song.write_bytes(b"flac data")
+
+    track = scan_file(song)
+    assert track.filename == "single_song.flac"
+    assert track.extension == ".flac"
+    assert track.size == len(b"flac data")
+    assert track.path == song
+
+
+def test_scan_file_missing_raises(tmp_path):
+    missing = tmp_path / "ghost.mp3"
+    with pytest.raises(FileNotFoundError):
+        scan_file(missing)
+
+
+def test_scan_file_directory_raises(tmp_path):
+    music_dir = tmp_path / "MusicFolder"
+    music_dir.mkdir()
+    with pytest.raises(ValueError, match="Not a file"):
+        scan_file(music_dir)
+
+
+def test_scan_file_unsupported_format_raises(tmp_path):
+    text_file = tmp_path / "lyrics.txt"
+    text_file.write_text("la la la")
+    with pytest.raises(ValueError, match="Unsupported audio format"):
+        scan_file(text_file)
+
+
+def test_scan_path_with_single_file(tmp_path):
+    song = tmp_path / "track.m4a"
+    song.write_bytes(b"m4a data")
+
+    tracks = scan_path(song)
+    assert len(tracks) == 1
+    assert tracks[0].filename == "track.m4a"
+    assert tracks[0].extension == ".m4a"
+
+
+def test_scan_path_with_directory(tmp_path):
+    music_dir = tmp_path / "Album"
+    music_dir.mkdir()
+    (music_dir / "01.mp3").write_bytes(b"1")
+    (music_dir / "02.mp3").write_bytes(b"2")
+
+    tracks = scan_path(music_dir)
+    assert len(tracks) == 2
+    assert tracks[0].filename == "01.mp3"
+    assert tracks[1].filename == "02.mp3"
+
+
+def test_scan_path_missing_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        scan_path(tmp_path / "nonexistent")
+
+
+def test_scan_path_unsupported_file_raises(tmp_path):
+    image = tmp_path / "cover.png"
+    image.write_bytes(b"png")
+    with pytest.raises(ValueError, match="Unsupported audio format"):
+        scan_path(image)

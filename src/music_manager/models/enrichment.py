@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from music_manager.models.artwork import AlbumArtwork
+from music_manager.models.lyrics import Lyrics
 from music_manager.models.track import Track
 
 
@@ -8,6 +10,8 @@ class EnrichmentItem:
     original: Track
     enriched: Track
     changes: dict[str, tuple[object, object]]
+    artwork: AlbumArtwork | None = None
+    lyrics: Lyrics | None = None
 
 
 @dataclass

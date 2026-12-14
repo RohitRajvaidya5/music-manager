@@ -1,3 +1,15 @@
-from music_manager.scanner.scanner import count_extensions, scan_directory
+from music_manager.scanner.scanner import (
+    SUPPORTED_EXTENSIONS,
+    count_extensions,
+    scan_directory,
+    scan_file,
+    scan_path,
+)
 
-__all__ = ["scan_directory", "count_extensions"]
+__all__ = [
+    "SUPPORTED_EXTENSIONS",
+    "count_extensions",
+    "scan_directory",
+    "scan_file",
+    "scan_path",
+]
