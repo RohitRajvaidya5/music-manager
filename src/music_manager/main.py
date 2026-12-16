@@ -20,6 +20,7 @@ from music_manager.metadata.service import (
 )
 from music_manager.metadata.writer import write_lyrics
 from music_manager.models.track import TrackFile
+from music_manager.music_downloader.downloader import download_music as download_audio
 from music_manager.renamer import (
     apply_rename,
     generate_filename,
@@ -558,6 +559,27 @@ def lyrics(
     print(f"Files skipped:       {files_skipped}")
 
 
+@app.command(name="download-music")
+def download_music(
+    url: str,
+    output_dir: Path = typer.Option(
+        Path("downloads"), "--output-dir", "-o", help="Directory for downloaded audio."
+    ),
+) -> None:
+    """Download audio from a URL as a 192 kbps MP3."""
+    try:
+        files = download_audio(url, output_dir)
+    except Exception as exc:
+        typer.secho(f"Error downloading audio: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    if not files:
+        print("No audio files were downloaded.")
+        return
+    for file in files:
+        print(f"Downloaded: {file}")
+
+
 def run_all_commands(
     path: Path | None = None,
     directory: Path | None = None,
@@ -567,59 +589,61 @@ def run_all_commands(
     force_artwork: bool = False,
     force_lyrics: bool = False,
     save_lrc: bool = False,
+    download_url: str | None = None,
 ) -> None:
     """Run each command (enrich, artwork, lyrics, rename) one by one with --yes flag."""
     target = path if path is not None else directory
     if target is None:
         raise ValueError("A path or directory must be specified.")
 
-    validate_path(target)
+    if download_url is None:
+        validate_path(target)
     effective_yes = False if dry_run else yes
     mode_str = "--dry-run" if dry_run else ("--yes" if effective_yes else "interactive")
-    target_type = "File" if target.is_file() else "Directory"
+    target_type = "URL download" if download_url else ("File" if target.is_file() else "Directory")
 
     print("\n" + "=" * 60)
     print(f"ALL-COMMAND: Running each command one by one ({mode_str})")
     print(f"Target {target_type}: {target}")
     print("=" * 60)
 
-    print(f"\n>>> [1/4] Running: enrich ({mode_str})")
-    enrich(
-        path=target,
-        yes=effective_yes,
-        dry_run=dry_run,
-        rename=False,
-        force_artwork=force_artwork,
-        lyrics=False,
-        force_lyrics=force_lyrics,
-        save_lrc=save_lrc,
-        all_command=False,
-    )
+    if download_url:
+        print(f"\n>>> [0/4] Downloading audio from: {download_url}")
+        try:
+            downloaded = download_audio(download_url, target)
+        except Exception as exc:
+            typer.secho(f"Error downloading audio: {exc}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(code=1) from exc
+        if not downloaded:
+            print("No audio files were downloaded; pipeline stopped.")
+            return
+        targets = downloaded
+    else:
+        targets = [target]
 
-    print(f"\n>>> [2/4] Running: artwork ({mode_str})")
-    artwork(
-        path=target,
-        force=force_artwork,
-        yes=effective_yes,
-        dry_run=dry_run,
-    )
+    for pipeline_target in targets:
+        print(f"\nProcessing: {pipeline_target}")
+        print(f"\n>>> [1/4] Running: enrich ({mode_str})")
+        enrich(
+            path=pipeline_target,
+            yes=effective_yes,
+            dry_run=dry_run,
+            rename=False,
+            force_artwork=force_artwork,
+            lyrics=False,
+            force_lyrics=force_lyrics,
+            save_lrc=save_lrc,
+            all_command=False,
+        )
 
-    print(f"\n>>> [3/4] Running: lyrics ({mode_str})")
-    lyrics(
-        path=target,
-        force=force_lyrics,
-        save_lrc=save_lrc,
-        yes=effective_yes,
-        dry_run=dry_run,
-    )
+        print(f"\n>>> [2/4] Running: artwork ({mode_str})")
+        artwork(path=pipeline_target, force=force_artwork, yes=effective_yes, dry_run=dry_run)
 
-    print(f"\n>>> [4/4] Running: rename ({mode_str})")
-    rename(
-        path=target,
-        format=format,
-        yes=effective_yes,
-        dry_run=dry_run,
-    )
+        print(f"\n>>> [3/4] Running: lyrics ({mode_str})")
+        lyrics(path=pipeline_target, force=force_lyrics, save_lrc=save_lrc, yes=effective_yes, dry_run=dry_run)
+
+        print(f"\n>>> [4/4] Running: rename ({mode_str})")
+        rename(path=pipeline_target, format=format, yes=effective_yes, dry_run=dry_run)
 
     print("\n" + "=" * 60)
     print("ALL-COMMAND: All commands completed.")
@@ -629,7 +653,7 @@ def run_all_commands(
 @app.command(name="all-command")
 @app.command(name="all_command", hidden=True)
 def all_command(
-    path: Path,
+    path: str,
     yes: bool = typer.Option(
         True,
         "--yes/--interactive",
@@ -661,19 +685,25 @@ def all_command(
         "--save-lrc",
         help="Also save companion .lrc file alongside songs during lyrics step.",
     ),
+    output_dir: Path = typer.Option(
+        Path("downloads"), "--output-dir", "-o", help="Download directory when using --download."
+    ),
 ) -> None:
     """Run each command (enrich, artwork, lyrics, rename) one by one with --yes flag.
 
     Ideal for songs missing metadata, album art, and lyrics.
     """
+    download = path.startswith(("http://", "https://"))
+    target = Path(output_dir) if download else Path(path)
     run_all_commands(
-        path=path,
+        path=target,
         yes=yes,
         dry_run=dry_run,
         format=format,
         force_artwork=force_artwork,
         force_lyrics=force_lyrics,
         save_lrc=save_lrc,
+        download_url=path if download else None,
     )
 
 

@@ -322,8 +322,14 @@ uv run music-manager enrich ./path/to/music --force-artwork --lyrics --yes
 For songs missing metadata, album artwork, and lyrics, the `all-command` executes each pipeline step (`enrich`, `artwork`, `lyrics`, `rename`) one by one automatically with `--yes`:
 
 ```bash
+# Download a URL as MP3:
+uv run music-manager download-music "https://www.youtube.com/watch?v=VIDEO_ID" --output-dir ./downloads
+
 # Run all commands sequentially with --yes flag automatically:
 uv run music-manager all-command ./path/to/music
+
+# A URL is downloaded to ./downloads, then the pipeline runs on the downloaded audio:
+uv run music-manager all-command "https://www.youtube.com/watch?v=VIDEO_ID" --output-dir ./downloads --yes
 
 # Preview all changes across all commands without modifying files:
 uv run music-manager all-command ./path/to/music --dry-run
@@ -336,10 +342,11 @@ uv run music-manager enrich ./path/to/music --all-command
 ```
 
 Sequential execution pipeline:
-1. `enrich`: Fetches and writes missing metadata (Album, Year, Track Number) and cover art.
-2. `artwork`: Ensures cover art is fetched and embedded into audio files.
-3. `lyrics`: Resolves and embeds synchronized (LRC) or plain lyrics from LRCLIB.
-4. `rename`: Renames audio files to clean, consistent names using the enriched tags.
+1. If PATH is a URL, it is downloaded as an MP3 into the output directory; subsequent steps process each downloaded file. Local paths continue to be processed directly.
+2. `enrich`: Fetches and writes missing metadata (Album, Year, Track Number) and cover art.
+3. `artwork`: Ensures cover art is fetched and embedded into audio files.
+4. `lyrics`: Resolves and embeds synchronized (LRC) or plain lyrics from LRCLIB.
+5. `rename`: Renames audio files to clean, consistent names using the enriched tags.
 
 ---
 
